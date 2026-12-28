@@ -3,6 +3,7 @@ FROM python:3.12-slim-bookworm
 ARG BUILD_VERSION=0.2.8
 ARG BUILD_ARCH=unknown
 LABEL \
+  org.opencontainers.image.source="https://github.com/Sovrrin/pocket-tts-green-plus" \
   io.hass.name="Pocket TTS Green Plus" \
   io.hass.description="Local Pocket TTS with voice tools, dashboard and optional HTTP API" \
   io.hass.version="${BUILD_VERSION}" \

@@ -16,3 +16,5 @@
 - Windows 0.2.8 smoke tests passed: normal and streaming Wyoming, optional HTTP authentication, WAV/PCM/MP3, isolated backup restoration, and dashboard reset. Test listeners confirmed clear normal/streaming and HTTP WAV/MP3 playback.
 - Windows Docker upgrade and optional HTTP API were checked on the test installation. The public package changes only examples, documentation, and test fixtures; the inference engine and audio DSP remain identical. Native ARM64/AMD64 CI image builds and actual Home Assistant Green inference/playback still need testing.
 - Native container publishing and hardware acceptance remain separate verification steps.
+
+- Release CI correction: explicitly flush buffered history in the low-level backup unit test (matching the dashboard export path), install FFmpeg for audio tests, and identify the new source repository through the OCI image label. No speech engine or audio changes.
