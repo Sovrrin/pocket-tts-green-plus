@@ -1,0 +1,74 @@
+name: "Pocket TTS Green Plus"
+version: "0.2.8"
+slug: "pocket_tts_green_plus"
+description: >-
+  Local Kyutai Pocket TTS with voice management, pronunciation tools, performance dashboard,
+  history, validated backups and an optional OpenAI-compatible speech API.
+image: ghcr.io/sovrrin/pocket-tts-green-plus
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+watchdog: "http://[HOST]:8099/health"
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+ingress_panel: true
+panel_title: "Pocket TTS Green"
+panel_icon: "mdi:account-voice"
+panel_admin: true
+ports:
+  10223/tcp: 10223
+  8098/tcp: null
+ports_description:
+  10223/tcp: "Wyoming TTS"
+  8098/tcp: "Optional OpenAI-compatible HTTP API (enable in options and map this port in Network settings)"
+discovery:
+  - wyoming
+map:
+  - type: share
+    read_only: true
+options:
+  hf_token: ""
+  log_level: "info"
+  pytorch_threads: 2
+  pytorch_interop_threads: 1
+  max_cached_voices: 3
+  max_active_requests: 3
+  max_pending_requests: 12
+  background_turn_seconds: 30
+  speaker_tail_padding: 0.25
+  volume_gain: 1.0
+  http_api_enabled: false
+  http_api_key: ""
+  max_upload_mb: 50
+  max_recording_seconds: 600
+  enable_phonetic_dict: true
+  s2s_quick_yield_single_sentence_fragment: true
+  s2s_minimum_sentence_length: 15
+  s2s_minimum_first_fragment_length: 10
+  edge_fade_ms: 5
+  model_max_tokens: 24
+schema:
+  hf_token: password
+  log_level: list(debug|info|warning|error)
+  pytorch_threads: int(1,4)
+  pytorch_interop_threads: int(1,4)
+  max_cached_voices: int(1,8)
+  max_active_requests: int(1,5)
+  max_pending_requests: int(1,32)
+  background_turn_seconds: int(5,120)
+  speaker_tail_padding: float(0,2)
+  volume_gain: float(0.1,2.0)
+  http_api_enabled: bool
+  http_api_key: password
+  max_upload_mb: int(5,100)
+  max_recording_seconds: int(30,600)
+  enable_phonetic_dict: bool
+  s2s_quick_yield_single_sentence_fragment: bool
+  s2s_minimum_sentence_length: int(1,100)
+  s2s_minimum_first_fragment_length: int(1,100)
+  edge_fade_ms: int(0,20)
+  model_max_tokens: int(12,50)

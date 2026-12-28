@@ -1,0 +1,55 @@
+configuration:
+  hf_token:
+    name: Hugging Face token
+    description: >-
+      Token for the gated voice-cloning model weights. Accept the Pocket TTS model terms
+      on Hugging Face before starting the add-on.
+  log_level:
+    name: Log level
+  pytorch_threads:
+    name: PyTorch CPU threads
+  pytorch_interop_threads:
+    name: PyTorch inter-op threads
+  max_cached_voices:
+    name: Maximum cached voice profiles
+  max_active_requests:
+    name: Maximum active speech requests
+  max_pending_requests:
+    name: Maximum queued inference jobs
+  background_turn_seconds:
+    name: Background fairness interval
+  speaker_tail_padding:
+    name: Initial end-of-speech silence padding
+    description: For new installations only; use the dashboard afterwards.
+  volume_gain:
+    name: Initial output volume gain
+    description: For new installations only; use the dashboard afterwards.
+  http_api_enabled:
+    name: Enable OpenAI-compatible HTTP API
+    description: Also enable the optional 8098/tcp mapping in the Network section.
+  http_api_key:
+    name: HTTP API bearer key
+    description: Required when the optional API is enabled. Never included in user-data exports.
+  max_upload_mb:
+    name: Maximum voice-recording upload size
+  max_recording_seconds:
+    name: Maximum source recording duration
+
+  enable_phonetic_dict:
+    name: Enable pronunciation dictionary
+    description: Master switch for all pronunciation substitutions. Individual rules can still be enabled or disabled in the dashboard.
+  s2s_quick_yield_single_sentence_fragment:
+    name: Quickly yield a complete single sentence
+    description: Reduce first-audio delay by yielding a complete short sentence without waiting for the minimum text threshold.
+  s2s_minimum_sentence_length:
+    name: Minimum sentence fragment length
+    description: Combine short adjacent sentences until a fragment reaches this length, unless quick-yield or final flush applies.
+  s2s_minimum_first_fragment_length:
+    name: Minimum first fragment length
+    description: Avoid an excessively short first spoken fragment when quick-yield is disabled.
+  edge_fade_ms:
+    name: Audio edge fade (milliseconds)
+    description: Short fade-in and fade-out on each generated fragment to reduce clicks; 5 ms is the default.
+  model_max_tokens:
+    name: Initial Pocket TTS internal text chunk limit
+    description: 24 is the Green-focused default. After first startup, change and compare it in the dashboard.

@@ -1,0 +1,136 @@
+name: Test and publish Pocket TTS Green Plus
+
+# Keep one explicit, lowercase image reference so Docker tag validation is
+# independent of the case of the GitHub account name.
+env:
+  ARCHIVE: pocket_tts_green/pocket-tts-green-plus-0.2.8.tar.xz
+  IMAGE: ghcr.io/sovrrin/pocket-tts-green-plus
+  VERSION: "0.2.8"
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pocket-tts-green-plus-0.2.8-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Supervisor-facing app files are present in the repository
+        run: |
+          test -s pocket_tts_green/config.yaml
+          test -s pocket_tts_green/Dockerfile
+          test -s pocket_tts_green/README.md
+          test -s pocket_tts_green/DOCS.md
+          test -s pocket_tts_green/CHANGELOG.md
+          test -s pocket_tts_green/translations/en.yaml
+          test -s "$ARCHIVE"
+      - name: Extract the exact versioned source archive
+        run: tar -xJf "$ARCHIVE" -C .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --disable-pip-version-check pytest==9.0.2 pyyaml==6.0.3 fastapi==0.128.2 uvicorn==0.48.0 python-multipart==0.0.29 httpx==0.28.1 numpy==2.5.3 psutil==7.2.2
+      - name: Compile source
+        run: python -m compileall -q pocket_tts_green scripts tests
+      - name: Run tests
+        run: python -m pytest -q
+      - name: Validate Home Assistant app manifest and repository metadata
+        env:
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import yaml
+          owner = os.environ["GITHUB_REPOSITORY_OWNER"].lower()
+          manifest = yaml.safe_load(Path("pocket_tts_green/config.yaml").read_text())
+          assert manifest["slug"] == "pocket_tts_green_plus"
+          assert manifest["version"] == os.environ.get("VERSION", "0.2.8")
+          assert manifest["image"].lower() == f"ghcr.io/{owner}/pocket-tts-green-plus"
+          assert set(manifest["arch"]) == {"aarch64", "amd64"}
+          repository = yaml.safe_load(Path("repository.yaml").read_text())
+          assert repository["url"].lower() == f"https://github.com/{owner}/pocket-tts-green-plus"
+          required = ["config.yaml", "Dockerfile", "README.md", "DOCS.md", "CHANGELOG.md", "translations/en.yaml"]
+          assert all((Path("pocket_tts_green") / item).is_file() for item in required)
+          print("Manifest, Supervisor-facing files and repository metadata OK")
+          PY
+
+  publish-architectures:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            suffix: amd64
+          - platform: linux/arm64
+            arch: aarch64
+            suffix: aarch64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check versioned source archive
+        run: test -s "$ARCHIVE"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish architecture image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./pocket_tts_green
+          file: ./pocket_tts_green/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}-${{ matrix.suffix }}
+          build-args: |
+            BUILD_VERSION=${{ env.VERSION }}
+            BUILD_ARCH=${{ matrix.arch }}
+
+  publish-manifest:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+    needs: publish-architectures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-architecture manifest
+        env:
+          IMAGE: ghcr.io/sovrrin/pocket-tts-green-plus
+          VERSION: "0.2.8"
+          IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE:$VERSION" \
+            "$IMAGE:$VERSION-amd64" \
+            "$IMAGE:$VERSION-aarch64"
+          if [ "$IS_MAIN" = "true" ]; then
+            docker buildx imagetools create \
+              --tag "$IMAGE:latest" \
+              "$IMAGE:$VERSION-amd64" \
+              "$IMAGE:$VERSION-aarch64"
+          fi
